@@ -99,6 +99,8 @@ repo-specific adaptation.
 
 ### Data
 
+- [`paper-idea-extraction`](./skills/paper-idea-extraction/SKILL.md) extracts the mechanism, evidence and visual worth a closer read from a research paper.
+
 - **[`active-labeling`](./skills/active-labeling/SKILL.md)** - Live labeling
   loop: the agent watches labels land, picks the next most informative samples,
   and talks back on the page. Personal.
