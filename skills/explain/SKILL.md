@@ -1,6 +1,7 @@
 ---
 name: explain
-description: Use when Mitya asks a question, asks how or why something works, says "explain", "step by step", "I don't understand", "go slower" or "you're talking over me", or disputes a claim. Answer one small idea per message, then stop and wait for his OK before the next.
+description: Explain step by step, one elementary idea per message, moving on only after Mitya's OK.
+disable-model-invocation: true
 ---
 
 # Explain
@@ -27,8 +28,8 @@ Leave explain mode only when he says so or when he switches to giving you a task
 
 ## Rules
 
-- **Answer before you explain.** If a fact or a number answers the question, give it first, as one line.
-- **Trace every number.** For each metric, column or score, say where it comes from: the code or pseudo-code, `file:line`, and one real value worked through.
+- **Answer before you explain.** If a fact or a number answers the question, give it first, as one line. That line is part of the message's one idea, not an extra idea.
+- **Trace every number.** For each metric, column or score, say where it comes from: the code or pseudo-code, `file:line`, and one real value worked through. Trace from what you already know. If the `file:line` would need a lookup, offer the lookup instead of running it.
 - **Admit contradictions.** If you said something different earlier, state the tested fact plainly ("I was wrong earlier: X"). Don't fold the fix into new material.
 - **Keep his constraints.** Restate a constraint he has given before you build on it, e.g. "2D only, no depth".
 - **Answer right away.** Don't run checks before you reply. Answer from what you already know, and say what is unverified. If a check would settle the point, offer it in the stop line ("I can check X in about 2 min. Run it?") and run it only after he says yes.
