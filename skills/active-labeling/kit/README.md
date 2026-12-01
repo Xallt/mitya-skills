@@ -52,7 +52,7 @@ rules still apply.
 
 ## Editing lines (`polyedit.js`)
 
-Shared polyline editor, loaded on every page (index.html). medida-web look and controls: drag a point (grab offset kept),
+Shared polyline / polygon editor (`PE.create({closed: true})` for polygons: filled, closing edge editable, no Cut, >= 3 points), loaded on every page (index.html). medida-web look and controls: drag a point (grab offset kept),
 right-click a segment or point for Add midpoint / Remove vertex / Cut / Simplification / Delete line, hover + Del,
 ⌘/Ctrl+Z undo (⇧ redo), 3x magnifier. Left rail: Edit (v), Draw line (p: click adds points, Enter/double-click
 finishes, Esc cancels), snap to edges (g, off by default), magnifier (l). Floating list of the lines with delete.

@@ -1,5 +1,5 @@
 // polyedit.js — shared polyline editor for labelkit pages, modelled on medida-web's annotate tool.
-// One editable set of polylines ("pieces") per sample, drawn on one LK.viewer. Load after labelkit.js.
+// One editable set of polylines or polygons (PE.create({closed: true})) ("pieces") per sample, drawn on one LK.viewer. Load after labelkit.js.
 //
 //   const ed = PE.create({ name: 'shaped' });          // localStorage namespace
 //   LK.start({ ..., extra: ed.extra, keys: ed.keys,
@@ -74,6 +74,7 @@ function style() {
 
 function create(opt = {}) {
   const NS = 'pe:' + (opt.name || 'edit') + ':' + location.port + ':';
+  const CLOSED = !!opt.closed, NOUN = opt.noun || (CLOSED ? 'polygon' : 'line'), MINP = CLOSED ? 3 : 2;
   const ED = {};          // id -> {pts, brk, init (pieces), undo, redo}
   let live = null, lastT = null, hover = null, mouse = null, drag = null, menu = null, simp = null, draft = null, down = null;
   let tool = 'edit', snap = false, showLoupe = true;
@@ -91,12 +92,17 @@ function create(opt = {}) {
     }
     return ED[id];
   }
-  const isEdited = e => !sameP(piecesOf(e).filter(P => P.length >= 2), e.init);
+  const isEdited = e => !sameP(piecesOf(e).filter(P => P.length >= MINP), e.init);
   function push(id) { const e = ED[id]; e.undo.push(snapOf(e)); if (e.undo.length > 200) e.undo.shift(); e.redo = []; }
   function changed(id) { store.set(id, ED[id]); list(); redraw(); }
   function redraw() { live && live.api && live.api.redraw(); }
 
   // ---------- drawing
+  function shape(c, T, e) {   // all pieces; polygons closed except the one being drawn
+    c.beginPath(); const P = piecesOf(e);
+    P.forEach((L, k) => { L.forEach((q, j) => (j ? c.lineTo(T.x(q[0]), T.y(q[1])) : c.moveTo(T.x(q[0]), T.y(q[1]))));
+      if (CLOSED && !(draft && k === P.length - 1)) c.closePath(); });
+  }
   function path(c, T, p, brk) { c.beginPath(); p.forEach((q, j) => (j && !(brk && brk[j]) ? c.lineTo(T.x(q[0]), T.y(q[1])) : c.moveTo(T.x(q[0]), T.y(q[1])))); }
   function simpView() {
     const gone = new Set(simp.order.slice(0, simp.n)), src = simp.src;
@@ -107,10 +113,11 @@ function create(opt = {}) {
     const e = simp && simp.id === curId() ? simpView() : e0;
     c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
     c.shadowColor = 'rgba(80,80,80,.9)'; c.shadowBlur = 0.5;
-    c.strokeStyle = PURPLE; c.lineWidth = 2; path(c, T, e.pts, e.brk); c.stroke();
-    if (hover && hover.kind === 'l' && e.pts[hover.i]) { c.strokeStyle = PINK; path(c, T, [e.pts[hover.i - 1], e.pts[hover.i]]); c.stroke(); }
+    shape(c, T, e); if (CLOSED) { c.fillStyle = 'rgba(168,85,247,.2)'; c.fill('evenodd'); }
+    c.strokeStyle = PURPLE; c.lineWidth = 2; c.stroke();
+    if (hover && hover.kind === 'l' && e.pts[hover.a] && e.pts[hover.b]) { c.strokeStyle = PINK; path(c, T, [e.pts[hover.a], e.pts[hover.b]]); c.stroke(); }
     if (hover && hover.kind === 'piece') {
-      const P = piecesOf(e)[hover.i]; if (P) { c.strokeStyle = PINK; c.lineWidth = 3; path(c, T, P); c.stroke(); }
+      const P = piecesOf(e)[hover.i]; if (P) { c.strokeStyle = PINK; c.lineWidth = 3; path(c, T, P); if (CLOSED) c.closePath(); c.stroke(); }
     }
     if (draft && mouse && e.pts.length) {   // rubber band from the last drafted point
       const q = e.pts[e.pts.length - 1]; c.setLineDash([4, 4]); c.strokeStyle = PURPLE; c.lineWidth = 1.5;
@@ -139,7 +146,7 @@ function create(opt = {}) {
     c.drawImage(im, (u - half) * sx, (v - half) * sy, 2 * half * sx, 2 * half * sy, cx - R, cy - R, 2 * R, 2 * R);
     // the trace inside the loupe, so a dragged point can be placed precisely
     c.translate(cx, cy); c.scale(Z, Z); c.translate(-at[0], -at[1]);
-    c.strokeStyle = PURPLE; c.lineWidth = 1.5 / Z; path(c, T, e.pts, e.brk); c.stroke();
+    c.strokeStyle = PURPLE; c.lineWidth = 1.5 / Z; shape(c, T, e); c.stroke();
     c.restore();
     c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
     c.strokeStyle = BLUE; c.lineWidth = 1; c.beginPath();
@@ -156,15 +163,20 @@ function create(opt = {}) {
     pts.forEach((q, i) => { const d = Math.hypot(T.x(q[0]) - s[0], T.y(q[1]) - s[1]); if (d <= bd) { bd = d; best = i; } });
     return best;
   }
+  // segment (a -> b); i = insertion index for a new point on it. Polygons also have the closing edge last -> first.
   function hitSegment(pts, T, s, brk) {
     let best = null, bd = 8;
-    for (let i = 1; i < pts.length; i++) {
-      if (brk && brk[i]) continue;
-      const ax = T.x(pts[i - 1][0]), ay = T.y(pts[i - 1][1]), bx = T.x(pts[i][0]), by = T.y(pts[i][1]);
+    const test = (a, b, i, closing) => {
+      const ax = T.x(pts[a][0]), ay = T.y(pts[a][1]), bx = T.x(pts[b][0]), by = T.y(pts[b][1]);
       const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
       const t = Math.max(0, Math.min(1, ((s[0] - ax) * dx + (s[1] - ay) * dy) / L2));
       const sx = ax + t * dx, sy = ay + t * dy, d = Math.hypot(sx - s[0], sy - s[1]);
-      if (d <= bd) { bd = d; best = { i, t, sx, sy }; }
+      if (d <= bd) { bd = d; best = { i, a, b, t, sx, sy, closing }; }
+    };
+    for (let i = 1; i < pts.length; i++) if (!(brk && brk[i])) test(i - 1, i, i, false);
+    if (CLOSED) {
+      const n = pts.length, P = piecesOf({ pts, brk }); let a = 0;
+      P.forEach((L, k) => { const b = a + L.length - 1; if (L.length >= 3 && !(draft && k === P.length - 1)) test(b, a, b + 1, true); a = b + 1; });
     }
     return best;
   }
@@ -225,7 +237,7 @@ function create(opt = {}) {
     if (e.buttons & 1) { redraw(); return false; }
     if (tool === 'draw') { hover = null; cursorFor(box); redraw(); return false; }
     const vi = hitVertex(ed.pts, T, s), sg = vi < 0 ? hitSegment(ed.pts, T, s, ed.brk) : null;
-    hover = vi >= 0 ? { kind: 'v', i: vi } : sg ? { kind: 'l', i: sg.i } : null;
+    hover = vi >= 0 ? { kind: 'v', i: vi } : sg ? { kind: 'l', a: sg.a, b: sg.b } : null;
     cursorFor(box); redraw(); return false;
   }
   function onUp(e, T, box) {
@@ -253,7 +265,7 @@ function create(opt = {}) {
     if (!draft) return;
     const id = draft.id, ed = ED[id]; draft = null;
     if (ed) {   // a one-point line is dropped
-      const P = piecesOf(ed); if (P.length && P[P.length - 1].length < 2) { const f = flat(P.slice(0, -1)); ed.pts = f.pts; ed.brk = f.brk; }
+      const P = piecesOf(ed); if (P.length && P[P.length - 1].length < MINP) { const f = flat(P.slice(0, -1)); ed.pts = f.pts; ed.brk = f.brk; }
       changed(id);
     }
   }
@@ -266,7 +278,7 @@ function create(opt = {}) {
 
   // ---------- edits
   function pieceBounds(e, i) { let a = i; while (a > 0 && !e.brk[a]) a--; let b = i; while (b + 1 < e.pts.length && !e.brk[b + 1]) b++; return [a, b]; }
-  const canRemove = (e, i) => { const [a, b] = pieceBounds(e, i); return b - a >= 2; };
+  const canRemove = (e, i) => { const [a, b] = pieceBounds(e, i); return b - a >= MINP; };
   function removeAt(i) {
     const id = curId(), ed = ED[id]; if (!ed || i < 0 || !canRemove(ed, i)) return;
     push(id);
@@ -295,7 +307,7 @@ function create(opt = {}) {
     ed.brk.splice(sg.i, 0, false, true);
     changed(id);
   }
-  const canCutVertex = (e, i) => i > 0 && i < e.pts.length - 1 && !e.brk[i] && !e.brk[i + 1];
+  const canCutVertex = (e, i) => !CLOSED && i > 0 && i < e.pts.length - 1 && !e.brk[i] && !e.brk[i + 1];
   function cutVertex(i, T) {
     const id = curId(), ed = ED[id]; if (!ed || !canCutVertex(ed, i)) return;
     const p = ed.pts[i], dir = o => { const L = Math.hypot(o[0] - p[0], o[1] - p[1]) || 1; return [(o[0] - p[0]) / L, (o[1] - p[1]) / L]; };
@@ -321,9 +333,9 @@ function create(opt = {}) {
     const inner = sg && sg.t > 0.001 && sg.t < 0.999;
     const at = vi >= 0 ? vi : sg ? sg.i : -1;
     const simpItem = ['Simplification', ICON.spline, () => openSimp(id, s, box), simpSteps(ed) > 0];
-    const delItem = ['Delete line', ICON.trash, () => deletePiece(pieceIndexOf(ed, at)), at >= 0];
-    const items = vi >= 0 ? [['Remove vertex', ICON.minus, () => removeAt(vi), canRemove(ed, vi)], ['Cut', ICON.cut, () => cutVertex(vi, T), canCutVertex(ed, vi)], simpItem, delItem]
-                : sg ? [['Add midpoint', ICON.plus, () => addMidpoint(sg, T), inner], ['Cut', ICON.cut, () => cutSegment(sg, T), inner], simpItem, delItem] : [];
+    const delItem = ['Delete ' + NOUN, ICON.trash, () => deletePiece(pieceIndexOf(ed, at)), at >= 0];
+    const items = vi >= 0 ? [['Remove vertex', ICON.minus, () => removeAt(vi), canRemove(ed, vi)], ...(CLOSED ? [] : [['Cut', ICON.cut, () => cutVertex(vi, T), canCutVertex(ed, vi)]]), simpItem, delItem]
+                : sg ? [['Add midpoint', ICON.plus, () => addMidpoint(sg, T), inner], ...(CLOSED ? [] : [['Cut', ICON.cut, () => cutSegment(sg, T), inner]]), simpItem, delItem] : [];
     if (!items.length) return;
     menu = document.createElement('div'); menu.className = 'pe-menu';
     menu.style.left = s[0] + 'px'; menu.style.top = s[1] + 'px';
@@ -339,16 +351,18 @@ function create(opt = {}) {
   // ---------- Simplification (medida-web): least-area vertex removal, piece ends stay; preview until Submit/Enter
   function removalOrder(e) {
     const n = e.pts.length, alive = e.pts.map(() => true), order = [];
-    const end = i => i === 0 || i === n - 1 || e.brk[i] || e.brk[i + 1];
-    const nb = (i, d) => { let j = i + d; while (!alive[j]) j += d; return j; };
+    const end = i => i === 0 || e.brk[i] || (!CLOSED && (i === n - 1 || e.brk[i + 1]));
+    const bnd = e.pts.map((_, i) => pieceBounds(e, i)), cnt = bnd.map(([a, b]) => b - a + 1);
+    const nb = (i, d) => { const [a, b] = bnd[i]; let j = i; do { j += d; if (j > b) j = a; if (j < a) j = b; } while (!alive[j]); return j; };
     for (;;) {
       let best = -1, ba = Infinity;
-      for (let i = 1; i < n - 1; i++) if (alive[i] && !end(i)) { const a = tri(e.pts[nb(i, -1)], e.pts[i], e.pts[nb(i, 1)]); if (a < ba) { ba = a; best = i; } }
+      for (let i = 0; i < n; i++) if (alive[i] && !end(i) && (!CLOSED || cnt[bnd[i][0]] > 3)) { const a = tri(e.pts[nb(i, -1)], e.pts[i], e.pts[nb(i, 1)]); if (a < ba) { ba = a; best = i; } }
       if (best < 0) return order;
-      alive[best] = false; order.push(best);
+      alive[best] = false; cnt[bnd[best][0]]--; order.push(best);
     }
   }
-  const simpSteps = e => e.pts.filter((_, i) => i > 0 && i < e.pts.length - 1 && !e.brk[i] && !e.brk[i + 1]).length;
+  const simpSteps = e => CLOSED ? piecesOf(e).reduce((s, P) => s + Math.max(0, P.length - 3), 0)
+                               : e.pts.filter((_, i) => i > 0 && i < e.pts.length - 1 && !e.brk[i] && !e.brk[i + 1]).length;
   function simpDev() {
     const gone = new Set(simp.order.slice(0, simp.n)), P = simp.src.pts, B = simp.src.brk; let m = 0, a = 0;
     for (let i = 1; i < P.length; i++) {
@@ -387,7 +401,7 @@ function create(opt = {}) {
     const el = live && live.rail; if (!el) return;
     const B = (k, icon, title, on, key) => `<button data-k="${k}" class="${on ? 'on' : ''}" title="${title}">${icon}<kbd>${key}</kbd></button>`;
     el.innerHTML = B('edit', ICON.pointer, 'Edit: drag points, right-click for more (v)', tool === 'edit', 'v') +
-                   B('draw', ICON.pen, 'Draw a new line: click to add points, Enter or double-click to finish, Esc to cancel (p)', tool === 'draw', 'p') +
+                   B('draw', ICON.pen, 'Draw a new ' + NOUN + ': click to add points, Enter or double-click to finish, Esc to cancel (p)', tool === 'draw', 'p') +
                    '<hr>' + B('snap', ICON.magnet, 'Snap to image edges (g)', snap, 'g') + B('loupe', ICON.loupe, 'Magnifier (l)', showLoupe, 'l');
     el.querySelectorAll('button').forEach(b => b.onclick = () => {
       const k = b.dataset.k;
@@ -398,8 +412,8 @@ function create(opt = {}) {
   function list() {
     const el = live && live.list, ed = ED[curId()]; if (!el || !ed) return;
     const P = piecesOf(ed);
-    el.innerHTML = `<div class="hd">${P.length ? P.length + (P.length > 1 ? ' lines' : ' line') : 'no lines'} · ${isEdited(ed) ? '<b style="color:' + PURPLE + '">edited</b>' : 'as proposed'}</div>` +
-      P.map((L, k) => `<div class="row" data-k="${k}"><i class="sw"></i><span>line ${k + 1} · ${L.length} pts</span><button title="Delete line" data-del="${k}">${ICON.trash}</button></div>`).join('');
+    el.innerHTML = `<div class="hd">${P.length ? P.length + ' ' + NOUN + (P.length > 1 ? 's' : '') : 'no ' + NOUN + 's'} · ${isEdited(ed) ? '<b style="color:' + PURPLE + '">edited</b>' : 'as proposed'}</div>` +
+      P.map((L, k) => `<div class="row" data-k="${k}"><i class="sw"></i><span>${NOUN} ${k + 1} · ${L.length} pts</span><button title="Delete ${NOUN}" data-del="${k}">${ICON.trash}</button></div>`).join('');
     el.querySelectorAll('.row').forEach(r => {
       r.onmouseenter = () => { hover = { kind: 'piece', i: +r.dataset.k }; redraw(); };
       r.onmouseleave = () => { hover = null; redraw(); };
@@ -447,11 +461,11 @@ function create(opt = {}) {
     finishDraft();
     const e = ED[q.id]; if (!e) return null;
     const r = P => P.map(p => [+p[0].toFixed(2), +p[1].toFixed(2)]);
-    return { edited: isEdited(e), pieces: piecesOf(e).filter(P => P.length >= 2).map(r), orig_pieces: e.init, snap };
+    return { edited: isEdited(e), closed: CLOSED, pieces: piecesOf(e).filter(P => P.length >= MINP).map(r), orig_pieces: e.init, snap };
   }
   const keys = [
     { keys: 'v', label: 'Edit tool: drag points, right-click a line or point for more', fn: () => setTool('edit'), group: 'Edit' },
-    { keys: 'p', label: 'Draw tool: click to add points, Enter or double-click finishes the line, Esc cancels it', fn: () => setTool('draw'), group: 'Edit' },
+    { keys: 'p', label: 'Draw tool: click to add points, Enter or double-click finishes the ' + NOUN + ', Esc cancels it', fn: () => setTool('draw'), group: 'Edit' },
     { keys: 'g', label: 'snap to image edges on/off', fn: () => { snap = !snap; rail(); }, group: 'Edit' },
     { keys: 'l', label: 'magnifier on/off', fn: () => { showLoupe = !showLoupe; rail(); redraw(); }, group: 'Edit' },
   ];
