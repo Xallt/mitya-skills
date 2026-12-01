@@ -60,3 +60,9 @@ OCaml (domain modules, exhaustive matching), Effect-style TS (typed effects/erro
   This includes SVG markup hand-written by an agent. A general request to design
   or improve a UI does not authorize generating artwork. Prefer existing assets,
   emoji, or ordinary text/CSS fallbacks unless I ask for custom artwork.
+
+## Presenting results
+- Present results in your final message, not in a separate online page (Claude
+  artifacts, hosted HTML reports, published docs), unless I ask for one.
+- Make that message stand on its own: the answer first, then what I need to check it.
+- Don't end by pushing questions or decisions on me; whether to ask follow-ups is my call.
