@@ -152,6 +152,8 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({'ok': True, 'stale': True})
             labels[iid] = dict(verdict=body.get('verdict'), note=(body.get('note') or '').strip(),
                                at=datetime.now(timezone.utc).isoformat(), client_at=ca)
+            if body.get('data') is not None:   # page payload, e.g. an edited trace
+                labels[iid]['data'] = body['data']
             write_atomic(d, 'labels.json', labels)
         return self._json({'ok': True})
 
