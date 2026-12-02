@@ -20,6 +20,19 @@ You can also install one skill directly:
 npx skills@latest add Xallt/mitya-skills --skill grill-me --agent cursor
 ```
 
+### Auto-update
+
+To keep installed skills up to date, clone this repo and run:
+
+```bash
+./install-auto-update.sh            # hourly cron job; SCHEDULE='0 9 * * *' to change
+./install-auto-update.sh --remove   # undo
+```
+
+The job runs `npx skills update -g` for the skills installed from this repo and logs to
+`~/.agents/mitya-skills-update.log`. A skill you edited locally is skipped, so local
+edits are never overwritten.
+
 ## Read Before Installing
 
 Please read skills before deciding to add!
