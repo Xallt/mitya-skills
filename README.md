@@ -20,6 +20,23 @@ You can also install one skill directly:
 npx skills@latest add Xallt/mitya-skills --skill grill-me --agent cursor
 ```
 
+### Auto-update
+
+To keep installed skills up to date, clone this repo and run:
+
+```bash
+./install-auto-update.sh            # hourly cron job; SCHEDULE='0 9 * * *' to change
+./install-auto-update.sh --remove   # undo
+```
+
+The job runs `npx skills update -g` for the skills installed from this repo and logs to
+`~/.agents/mitya-skills-update.log`. A skill you edited locally is skipped, so local
+edits are never overwritten.
+
+## Contributing
+
+Edits go straight to `main`: no branches, no pull requests. See [`AGENTS.md`](./AGENTS.md).
+
 ## Read Before Installing
 
 Please read skills before deciding to add!
@@ -78,6 +95,11 @@ repo-specific adaptation.
   [`mattpocock/skills`](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md).
 
 ### Task And Session Management
+
+- **[`explain`](./skills/explain/SKILL.md)** - Explain step by step, one
+  elementary idea per message, moving on only after an OK. User-invoked. Personal.
+- **[`reporting-results`](./skills/reporting-results/SKILL.md)** - Principles
+  for final reports of delegated or long-running tasks. Personal.
 
 - **[`life-manager`](./skills/life-manager/SKILL.md)** - Review personal tasks,
   plan errands, and schedule them around existing commitments. Personal.

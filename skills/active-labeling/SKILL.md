@@ -55,11 +55,13 @@ When an overlay gets too dense to read in a static chart or report, serve these 
 
 ## Editing pages (drawing or correcting shapes)
 
-The kit covers classification. For editing, reuse its viewer, outbox and keys, and add:
+The kit covers classification. For editing lines or polygons, use the shared editor `kit/polyedit.js` (`PE.create`, see kit/README.md); don't write a new editor per page. It copies medida-web's annotate tool (look, right-click menu, Simplification slider, magnifier) and adds a left tool rail and a floating list of shapes. Extend it there when a page needs more (polygons, brush, SAM), so every page gets the change. Its rules:
 
 - **Navigating never edits.** Click-drag pans and the wheel zooms without creating a point. Adding a vertex is an explicit action: a tool mode, or a click on a line.
 - **Familiar polygon controls.** Click a line to insert a point, click a point to remove it, drag a point to move it (as in Roboflow and the product's own editor). Snapping to edges is available and can be turned off; don't force it.
 - **No destructive shortcuts.** No single key resets to predictions or discards edits. Edits live in local storage, and server state never overwrites them.
+- **Only the thing being labeled.** Show the image and the editable shape; no dashed context overlays (boxes, fitted frames, other edges) unless the owner asks.
+- **Suggestions pre-simplified.** Show the fewest points that stay within 1.5 px of the proposal along its whole length.
 - **Layout.** Tools in a left panel, a floating list of the shapes in the current sample, shortcuts behind `?`. No minimap, no per-shape previews. For a new editor, show mockups first (`design-mockups` skill) and iterate before building.
 - **Pre-fill for the user's effort.** When the user corrects your proposals, err towards recall: deleting an extra shape is cheaper than drawing a missing one. Check the pre-fill on a few samples first. If the user would have to redraw most shapes, the pre-fill costs them time; fix it before serving.
 

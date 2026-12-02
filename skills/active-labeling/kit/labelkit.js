@@ -52,7 +52,7 @@ async function flush() {
     const r = await fetch('api/label', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                          body: JSON.stringify(inflight), signal: timeout(10000) });
     if (r.status >= 500) throw new Error('HTTP ' + r.status);
-    if (r.ok) S.labels[inflight.id] = { verdict: inflight.verdict, note: inflight.note, client_at: inflight.client_at };
+    if (r.ok) S.labels[inflight.id] = { verdict: inflight.verdict, note: inflight.note, client_at: inflight.client_at, data: inflight.data };
     else lastErr = `server rejected ${inflight.id} (HTTP ${r.status})`;   // can never succeed: drop, keep the message
     outbox = outbox.filter(o => o !== inflight);
     store.set('outbox', outbox);
@@ -146,7 +146,9 @@ function nextOpen() {
 function save(verdict) {
   const o = cur();
   if (!o) return;
-  enqueue({ id: o.id, verdict, note: $('lk-note').value.trim(), client_at: new Date().toISOString() });
+  const op = { id: o.id, verdict, note: $('lk-note').value.trim(), client_at: new Date().toISOString() };
+  if (cfg.extra) { const x = cfg.extra(S.items[o.id] || {}, o); if (x != null) op.data = x; }   // page payload (e.g. an edited trace)
+  enqueue(op);
   delete drafts[o.id];
   store.set('drafts', drafts);
   $('lk-note').blur();
@@ -259,13 +261,14 @@ function viewer(box, opt) {
   box.addEventListener('gesturestart', e => { e.preventDefault(); g0 = 1; });
   box.addEventListener('gesturechange', e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.scale / g0); g0 = e.scale; });
   box.addEventListener('pointerdown', e => {
+    if (opt.onPointerDown && opt.onPointerDown(e, T, box)) return;   // an editing page claims the press
     if (e.button !== 0) return;
     drag = { x: e.clientX - X, y: e.clientY - Y };
     box.setPointerCapture(e.pointerId);
     box.classList.add('drag');
   });
-  box.addEventListener('pointermove', e => { if (!drag) return; X = e.clientX - drag.x; Y = e.clientY - drag.y; moved = true; apply(); });
-  const end = () => { drag = null; box.classList.remove('drag'); };
+  box.addEventListener('pointermove', e => { if (opt.onPointerMove && opt.onPointerMove(e, T, box)) return; if (!drag) return; X = e.clientX - drag.x; Y = e.clientY - drag.y; moved = true; apply(); });
+  const end = e => { if (opt.onPointerUp) opt.onPointerUp(e, T, box); drag = null; box.classList.remove('drag'); };
   box.addEventListener('pointerup', end);
   box.addEventListener('pointercancel', end);
   box.addEventListener('dblclick', home);
@@ -283,6 +286,8 @@ function viewer(box, opt) {
     im.addEventListener('load', onLoad, { once: true });
     im.addEventListener('error', onErr, { once: true });
   }
+  if (opt.onDblClick) box.addEventListener('dblclick', e => opt.onDblClick(e, T, box));
+  box.addEventListener('contextmenu', e => { if (opt.onContextMenu) { e.preventDefault(); opt.onContextMenu(e, T, box); } });
   const api = { box, opt, home, redraw: apply, zoomBy: f => zoomAt(bw() / 2, bh() / 2, f) };
   viewers.add(api);
   const fs = box.closest('figure')?.querySelector('.lk-fs');
@@ -436,6 +441,6 @@ function start(c) {
   if (outbox.length) flushSoon(0);   // saves left over from a previous session
 }
 
-window.LK = { start, viewer, figure, image, json, draw, esc, key, current: () => cur(),
+window.LK = { start, viewer, figure, image, json, draw, esc, key, current: () => cur(), labelOf: id => labelOf(id), submit: v => save(v),
               state: () => ({ idx, id: cur()?.id ?? null, outbox: outbox.length, online }) };
 })();

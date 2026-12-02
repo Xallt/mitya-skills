@@ -49,3 +49,22 @@ dots / ringRadius`.
 
 Non-image samples (text, tables, 3D) render their own DOM in `renderItem`; the one-screen, eager, keys and input
 rules still apply.
+
+## Editing lines (`polyedit.js`)
+
+Shared polyline / polygon editor (`PE.create({closed: true})` for polygons: filled, closing edge editable, no Cut, >= 3 points), loaded on every page (index.html). medida-web look and controls: drag a point (grab offset kept),
+right-click a segment or point for Add midpoint / Remove vertex / Cut / Simplification / Delete line, hover + Del,
+⌘/Ctrl+Z undo (⇧ redo), 3x magnifier. Left rail: Edit (v), Draw line (p: click adds points, Enter/double-click
+finishes, Esc cancels), snap to edges (g, off by default), magnifier (l). Floating list of the lines with delete.
+
+```js
+const ed = PE.create({ name: 'my-task' });                  // localStorage namespace
+LK.start({ ..., extra: ed.extra, keys: ed.keys,
+  verdicts: [{ value: 'ok', label: 'Submit', key: 's' }, ...],
+  renderItem(el, it, q) { ed.mount(el, q.id, { src, w, h, start, pieces: it.pred }); } });
+```
+`pieces` = list of polylines `[[x, y], ...]` in image px. Every verdict saves `label.data = {edited, pieces, orig_pieces}`.
+
+Kit hooks it relies on (usable by other editors): `cfg.extra(item, q)` -> `label.data` (stored by the server),
+viewer `onPointerDown/Move/Up`, `onContextMenu`, `onDblClick` (return true from down/move to claim the event),
+`LK.submit(verdict)`, `LK.labelOf(id)`.
