@@ -52,9 +52,6 @@ The pattern I use now:
 - [`pr`](./skills/pr/SKILL.md) for my instructions on creating a PR & linking to a Linear issue
 - [`finalize-feature`](./skills/finalize-feature/SKILL.md) any time code in the branch is ready for pushing & needs refinement (run checks / create PR if lacking, check PR comments)
 
-[`find-skills`](./skills/find-skills/SKILL.md) when looking for
-better existing skills.
-
 ## Reference
 
 Origin notes point to the upstream skill where I could verify one. "Personal"
@@ -138,6 +135,3 @@ repo-specific adaptation.
 - **[`crafting-effective-readmes`](./skills/crafting-effective-readmes/SKILL.md)** -
   Write or improve READMEs for the right audience and project type. Adapted from
   [`softaworks/agent-toolkit`](https://github.com/softaworks/agent-toolkit/blob/main/skills/crafting-effective-readmes/SKILL.md).
-- **[`find-skills`](./skills/find-skills/SKILL.md)** - Discover existing skills
-  before writing a new one. Adapted from
-  [`vercel-labs/skills`](https://github.com/vercel-labs/skills/blob/main/skills/find-skills/SKILL.md).
