@@ -78,6 +78,8 @@ repo-specific adaptation.
 
 ### Review And Shipping
 
+- **[`frontier-check`](./skills/frontier-check/SKILL.md)** - Parallel read-only
+  reviews from Astra, Neon and Fable, verified and merged into one list. Personal.
 - **[`llm-ui-smells`](./skills/llm-ui-smells/SKILL.md)** - Manually review a UI for decoration, misleading status, and generic copy. Adapted from [birep’s guide](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb).
 - **[`finalize-feature`](./skills/finalize-feature/SKILL.md)** - Prepare a
   branch for review: triage existing PR feedback, run checks, commit, push, and
