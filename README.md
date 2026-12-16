@@ -77,6 +77,10 @@ repo-specific adaptation.
 
 - **[`frontier-check`](./skills/frontier-check/SKILL.md)** - Parallel read-only
   reviews from Astra, Neon and Fable, verified and merged into one list. Personal.
+- **[`code-tour`](./skills/code-tour/SKILL.md)** - Generate fine-grained,
+  top-down `.tours/*.tour` walkthroughs for a PR, branch, or code area in an
+  isolated worktree for Cursor. Adapted from
+  [`github/awesome-copilot`](https://github.com/github/awesome-copilot/blob/main/skills/code-tour/SKILL.md).
 - **[`llm-ui-smells`](./skills/llm-ui-smells/SKILL.md)** - Manually review a UI for decoration, misleading status, and generic copy. Adapted from [birep’s guide](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb).
 - **[`finalize-feature`](./skills/finalize-feature/SKILL.md)** - Prepare a
   branch for review: triage existing PR feedback, run checks, commit, push, and
