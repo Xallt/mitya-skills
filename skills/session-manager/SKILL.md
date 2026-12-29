@@ -49,10 +49,9 @@ the owner.
 - **Shared machines:** kill only your own processes, by PID, never by pattern.
   Check GPU and RAM before heavy jobs.
 - **Reviewable results:** the owner's bottleneck is verifying work. Final reports
-  follow the `reporting-results` skill: verdict first, setup and ground truth
-  restated, examples behind every number, links into the owner's own tools, and
-  next steps phrased as decisions, in an explorable Claude artifact. Name the
-  skill in the prompt.
+  follow the `results-page` skill: verdict and link in chat, with the full
+  stepwise report, live controls, provenance, and zoomable examples in a hosted
+  HTML page (auto-tunneled from remote hosts). Name the skill in the prompt.
 - **Pass rules from labels:** when "good enough" has no number the owner can
   state, build a labeling page (`active-labeling` skill) and derive the
   threshold from their labels. Never invent one.

@@ -102,8 +102,10 @@ repo-specific adaptation.
 
 - **[`explain`](./skills/explain/SKILL.md)** - Explain step by step, one
   elementary idea per message, moving on only after an OK. User-invoked. Personal.
-- **[`reporting-results`](./skills/reporting-results/SKILL.md)** - Principles
-  for final reports of delegated or long-running tasks. Personal.
+- **[`results-page`](./skills/results-page/SKILL.md)** - Interactive HTML pages
+  for presenting results and inspecting examples, with progressive disclosure,
+  live controls, provenance, zoomable vector views, and automatic remote SSH
+  tunneling. Personal.
 
 - **[`life-manager`](./skills/life-manager/SKILL.md)** - Review personal tasks,
   plan errands, and schedule them around existing commitments. Personal.
