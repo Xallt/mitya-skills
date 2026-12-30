@@ -10,7 +10,6 @@
   --deck-red: #ff6b78;
   --deck-grid: #2a2f37;   /* chart grid and axis lines */
   --deck-dot: #ffffff1c;  /* background dot field */
-  --deck-crop: #edf0f3aa; /* figure crop marks */
   --deck-line: #ffffff45; /* card outlines */
   --deck-surface: #1b1e23;
   --deck-shadow: #5ad1ff26;
@@ -28,7 +27,6 @@
   --deck-red: #e23b2a;
   --deck-grid: #d6d4cc;
   --deck-dot: #17171a26;
-  --deck-crop: #17171a;
   --deck-line: #17171a;
   --deck-surface: #ffffff;
   --deck-shadow: #2a46e833;
@@ -57,13 +55,8 @@ body { background: var(--deck-bg); color: var(--deck-text); overflow: hidden; }
   background: linear-gradient(var(--deck-hi), var(--deck-hi)) 0 100% / 40px 4px no-repeat; }
 .sub { color: var(--deck-muted); font-size: 34px; margin-top: 24px; }
 .label { color: var(--deck-muted); font-size: 18px; }
-/* A figure in crop marks; the caption sits inside the frame */
-.fig { padding: 16px; background:
-  linear-gradient(var(--deck-crop), var(--deck-crop)) 0 0 / 28px 2px, linear-gradient(var(--deck-crop), var(--deck-crop)) 0 0 / 2px 28px,
-  linear-gradient(var(--deck-crop), var(--deck-crop)) 100% 0 / 28px 2px, linear-gradient(var(--deck-crop), var(--deck-crop)) 100% 0 / 2px 28px,
-  linear-gradient(var(--deck-crop), var(--deck-crop)) 0 100% / 28px 2px, linear-gradient(var(--deck-crop), var(--deck-crop)) 0 100% / 2px 28px,
-  linear-gradient(var(--deck-crop), var(--deck-crop)) 100% 100% / 28px 2px, linear-gradient(var(--deck-crop), var(--deck-crop)) 100% 100% / 2px 28px;
-  background-repeat: no-repeat; }
+/* A figure container with caption */
+.fig { padding: 0; }
 .fig img { width: 100%; border-radius: 4px; }
 .fig figcaption { color: var(--deck-muted); font-size: 18px; margin-top: 12px; }
 .fig figcaption b { color: var(--deck-text); }

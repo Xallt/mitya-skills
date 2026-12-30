@@ -84,7 +84,7 @@ Use the bundled theme. One design ships in two palettes, switched in the Esc
 menu: graphite dark (cyan data, amber numbers) and warm light paper (cobalt).
 It uses heavy Schibsted Grotesk headings, IBM Plex Mono for small labels, and a faint
 dot field. Its components are an underlined mono `.kicker` above each title,
-`.fig` crop marks around evidence, outlined `.card` surfaces on a tinted offset
+`.fig` containers for evidence and captions, outlined `.card` surfaces on a tinted offset
 shadow, and `.list` items numbered "1.". Color only through the `--deck-*`
 tokens, never fixed hex, so both palettes work. Favor one clear composition
 with prominent evidence over card grids, gradients, and decorative framing. Approval
